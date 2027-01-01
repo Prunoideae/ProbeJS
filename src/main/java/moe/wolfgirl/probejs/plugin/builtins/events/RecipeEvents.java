@@ -74,8 +74,9 @@ public class RecipeEvents extends ProbeJSPlugin {
                 }
 
                 var recipeClass = generateRecipeClass(namespaceId, schemaId, schema, converter);
-                registrar.addDocument(recipeClass(namespaceId, schemaId), recipeClass);
-                methods.add(generateRecipeMethod(namespaceId, schemaId, schema, converter));
+                ClassPath classPath = recipeClass(namespaceId, schemaId);
+                registrar.addDocument(classPath, recipeClass);
+                methods.add(generateRecipeMethod(schemaId, classPath, schema, converter));
             }
 
             if (!methods.isEmpty()) documentedRecipes.member(new MappedDecl(namespaceId, methods));
@@ -111,7 +112,7 @@ public class RecipeEvents extends ProbeJSPlugin {
                 String namespace = parts[0];
                 String id = parts[1];
                 RecipeSchema schema = manager.recipeSchemaStorage.namespaces.get(namespace).get(id).schema;
-                newMembers.add(generateRecipeMethod(namespace, id, schema, document.converter()));
+                newMembers.add(generateRecipeMethod(fieldDecl.name, recipeClass(namespace, id), schema, document.converter()));
             }
         }
 
@@ -119,9 +120,9 @@ public class RecipeEvents extends ProbeJSPlugin {
         classDocument.members.addAll(newMembers);
     }
 
-    private MethodDecl generateRecipeMethod(String namespace, String recipeName, RecipeSchema schema, TypeConverter converter) {
-        var builder = Members.method(recipeName)
-                .returnType(Types.clazz(recipeClass(namespace, recipeName)));
+    private MethodDecl generateRecipeMethod(String methodName, ClassPath classPath, RecipeSchema schema, TypeConverter converter) {
+        var builder = Members.method(methodName)
+                .returnType(Types.clazz(classPath));
         for (RecipeKey<?> key : schema.keys) {
             if (key.excluded) continue;
             if (key.functionNames == null || !key.functionNames.isEmpty()) {
